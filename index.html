@@ -152,9 +152,9 @@ textarea.fi{min-height:220px;resize:vertical;line-height:1.7;font-size:14px}
     <div class="lbl">RANDOM OOC</div>
     <div class="chips" id="rchips" role="group" aria-label="뽑을 카테고리"></div>
     <article class="card" id="rcard"></article>
-    <p class="cnt" id="rcnt"></p>
+    <p class="cnt" id="rcnt" hidden></p>
   </section>
-  <p class="foot">© MOMO.ooc · 출처 <a href="https://x.com/DearMySn1p3r" target="_blank" rel="noopener" style="color:var(--pink)">@DearMySn1p3r</a></p>
+  <p class="foot"><a href="https://x.com/DearMySn1p3r" target="_blank" rel="noopener" style="color:var(--pink)">@DearMySn1p3r</a></p>
 </main>
 
 <a class="fab" id="fab" href="#random" aria-label="랜덤 OOC 뽑기">
@@ -369,8 +369,7 @@ function renderRandom() {
   if (!it) { $('rcard').innerHTML = '<p class="cnt">뽑을 OOC가 없어요</p>'; $('rcnt').textContent = ''; return; }
   $('rcard').innerHTML = `${chipHtml(it.category)}<h2>${esc(it.title)}</h2>${partsHtml(it)}<div class="ctags">${esc(tagStr(it))}</div>
     <div class="acts"><button class="btn r ${bms.has(it.id) ? 'on' : ''}" data-r2="bm" aria-label="북마크">${HEART}</button><button class="btn" data-r2="again">${SHUF}다시 뽑기</button><button class="btn p" data-r2="copy">복사하기</button></div>`;
-  const n = items.filter(x => inCat(x, rcat)).length;
-  $('rcnt').textContent = `${rcat === '전체' ? '전체' : '#' + rcat} ${n}개 중에서 뽑음`;
+
 }
 $('rchips').addEventListener('click', e => { const c = e.target.closest('[data-r]'); if (c) { rcat = c.dataset.r; draw(); renderRandom(); } });
 $('rcard').addEventListener('click', e => {
