@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MOMO.ooc</title>
+<title>MOMO.ooc Archive</title>
 <link rel="icon" type="image/png" href="MOMO.png">
 <link rel="apple-touch-icon" href="MOMO.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -28,10 +28,13 @@ a{color:inherit;text-decoration:none}
 :focus-visible{outline:2px solid var(--pink);outline-offset:2px}
 [hidden]{display:none!important}
 header{position:sticky;top:0;z-index:5;background:rgba(255,255,255,.88);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
-.hd{max-width:1040px;margin:0 auto;padding:0 24px;height:56px;display:flex;align-items:center;gap:16px}
+.hd{max-width:1040px;margin:0 auto;padding:0 24px;height:56px;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:16px}
+.hd>.logo{justify-self:start}
+.hd>.hdr-r{justify-self:end}
 .logo{display:flex;align-items:center;gap:4px;font:700 17px var(--en);white-space:nowrap}
 .logo b{font-weight:600;color:var(--pink)}
-nav{margin:0 auto;display:flex;gap:26px;font:600 12px var(--en);letter-spacing:.14em}
+.logo i{font-style:normal;font-weight:500;color:var(--mute);margin-left:5px;font-size:15px}
+nav{display:flex;gap:26px;font:600 12px var(--en);letter-spacing:.14em}
 nav a{color:var(--mute);display:flex;flex-direction:column;align-items:center;gap:4px;padding-top:6px}
 nav a::after{content:'';width:4px;height:4px;border-radius:50%}
 nav a[aria-current=page]{color:var(--deep)}
@@ -110,8 +113,10 @@ textarea.fi{min-height:220px;resize:vertical;line-height:1.7;font-size:14px}
 .toast{position:fixed;left:50%;bottom:76px;translate:-50% 10px;opacity:0;background:var(--ink);color:#fff;padding:8px 16px;border-radius:99px;font-size:12.5px;transition:.2s;pointer-events:none;z-index:10}
 .toast.show{opacity:1;translate:-50% 0}
 .foot{text-align:center;font:600 10.5px var(--en);letter-spacing:.14em;color:#C9BFC3;margin-top:40px}
-@media(max-width:600px){.adm{padding:5px 9px;font-size:10.5px;letter-spacing:.06em}.hd{padding:0 14px;gap:10px}nav{gap:16px;font-size:11px}main{padding:20px 14px 90px}.row{grid-template-columns:minmax(0,1fr)}.grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr))}.hdr-r{min-width:0}}
+@media(max-width:600px){.logo i{display:none}.adm{padding:5px 9px;font-size:10.5px;letter-spacing:.06em}.hd{padding:0 14px;gap:10px}nav{gap:16px;font-size:11px}main{padding:20px 14px 90px}.row{grid-template-columns:minmax(0,1fr)}.grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr))}.hdr-r{min-width:0}}
 @media(prefers-reduced-motion:reduce){.tile,.toast{transition:none}}
+
+@media(max-width:600px){.hd{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"l r" "n n";height:auto;padding:8px 14px 2px;row-gap:0}.hd>.logo{grid-area:l;min-height:36px}.hd>.hdr-r{grid-area:r}.hd>nav{grid-area:n;justify-self:center;padding-bottom:4px}html{scroll-padding-top:96px}}
 </style>
 </head>
 <body>
@@ -119,7 +124,7 @@ textarea.fi{min-height:220px;resize:vertical;line-height:1.7;font-size:14px}
   <div class="hd">
     <a class="logo" href="#" id="logo" aria-label="MOMO.ooc 메인으로">
       <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 14c-6-5-17-3-17 9 0 10 8 18 17 18s17-8 17-18c0-12-11-14-17-9Z" fill="#FFA8C5"/><path d="M24 13c1-5 5-8 10-8-1 5-5 8-10 8Z" fill="#86CF9A"/><path d="M24 13c-1-5-5-8-10-8 1 5 5 8 10 8Z" fill="#B4E3C0"/></svg>
-      <span>MOMO<b>.ooc</b></span>
+      <span>MOMO<b>.ooc</b><i>Archive</i></span>
     </a>
     <nav aria-label="메뉴">
       <a href="#" data-v="all">ALL</a>
