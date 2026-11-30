@@ -154,7 +154,7 @@ textarea.fi{min-height:220px;resize:vertical;line-height:1.7;font-size:14px}
     <article class="card" id="rcard"></article>
     <p class="cnt" id="rcnt"></p>
   </section>
-  <p class="foot">© MOMO.ooc · 재배포 금지</p>
+  <p class="foot">© MOMO.ooc · 출처 <a href="https://x.com/DearMySn1p3r" target="_blank" rel="noopener" style="color:var(--pink)">@DearMySn1p3r</a></p>
 </main>
 
 <a class="fab" id="fab" href="#random" aria-label="랜덤 OOC 뽑기">
@@ -198,7 +198,7 @@ const FIREBASE_CONFIG = {
   messagingSenderId: "775494653424",
   appId: "1:775494653424:web:30220966ec24921632f935"
 };
-const ADMIN_EMAIL_DOMAIN = "momoooc.app"; // 아이디 oioi0417 → oioi0417@momoooc.app 로 로그인
+const ADMIN_EMAIL_DOMAIN = "momoooc.app"; // 아이디 DearMySn1p3r → dearmysn1p3r@momoooc.app 로 로그인 (대소문자 구분 없음)
 /* ========================================================== */
 
 const $ = id => document.getElementById(id);
@@ -282,7 +282,7 @@ function renderList() {
   $('lbl').innerHTML = `${view === 'bookmark' ? 'BOOKMARK' : 'ALL OOC'} <span>${shown.length}</span>`;
   if (!shown.length) {
     const q = $('q').value.trim();
-    $('grid').innerHTML = `<div class="empty">${view === 'bookmark' && !bms.size ? '<b>아직 북마크가 없어요</b>마음에 드는 OOC의 ♡를 눌러 모아 보세요. 이 컴퓨터에 저장돼요.' : q ? '<b>검색 결과가 없어요</b>다른 단어로 찾아볼까요?' : '<b>비어 있어요</b>다른 카테고리를 골라 보세요.'}</div>`;
+    $('grid').innerHTML = `<div class="empty">${view === 'bookmark' && !bms.size ? '<b>아직 북마크가 없어요</b>마음에 드는 OOC의 ❤︎를 눌러 모아보세요.' : q ? '<b>검색 결과가 없어요</b>다른 단어로 찾아볼까요?' : '<b>비어 있어요</b>다른 카테고리를 골라 보세요.'}</div>`;
     return;
   }
   $('grid').innerHTML = shown.map(it => `<article class="tile" data-id="${esc(it.id)}" tabindex="0" role="button" aria-label="${esc(it.title)} 열기">
@@ -416,7 +416,7 @@ $('lX').onclick = () => { $('login').hidden = true; };
 $('lf').addEventListener('submit', async e => {
   e.preventDefault();
   const id = $('lId').value.trim(), pw = $('lPw').value;
-  const email = id.includes('@') ? id : `${id}@${ADMIN_EMAIL_DOMAIN}`;
+  const email = (id.includes('@') ? id : `${id}@${ADMIN_EMAIL_DOMAIN}`).toLowerCase();
   try { await be.login(email, pw); $('login').hidden = true; $('lPw').value = ''; toast('관리자로 로그인했어요'); }
   catch (err) { $('lErr').textContent = '아이디 또는 비밀번호가 맞지 않아요'; }
 });
