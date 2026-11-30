@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MOMO.ooc Archive</title>
+<title>MOMO.Ooc Archive</title>
 <link rel="icon" type="image/png" href="MOMO.png">
 <link rel="apple-touch-icon" href="MOMO.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -117,14 +117,18 @@ textarea.fi{min-height:220px;resize:vertical;line-height:1.7;font-size:14px}
 @media(prefers-reduced-motion:reduce){.tile,.toast{transition:none}}
 
 @media(max-width:600px){.hd{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"l r" "n n";height:auto;padding:8px 14px 2px;row-gap:0}.hd>.logo{grid-area:l;min-height:36px}.hd>.hdr-r{grid-area:r}.hd>nav{grid-area:n;justify-self:center;padding-bottom:4px}html{scroll-padding-top:96px}}
+.cap{position:fixed;right:22px;bottom:74px;display:flex;align-items:center;gap:6px;background:#fff;color:var(--deep);border:1px solid var(--line2);border-radius:99px;padding:0 14px 0 12px;height:36px;font:700 11px var(--en);letter-spacing:.12em;box-shadow:0 8px 18px -12px rgba(240,80,138,.6);z-index:4}
+.cap svg{width:14px;height:14px}
+.cap[disabled]{opacity:.6;cursor:wait}
+.shot img{display:block;width:100%;border-radius:12px;border:1px solid var(--line)}
 </style>
 </head>
 <body>
 <header>
   <div class="hd">
-    <a class="logo" href="#" id="logo" aria-label="MOMO.ooc 메인으로">
+    <a class="logo" href="#" id="logo" aria-label="MOMO.Ooc Archive 메인으로">
       <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 14c-6-5-17-3-17 9 0 10 8 18 17 18s17-8 17-18c0-12-11-14-17-9Z" fill="#FFA8C5"/><path d="M24 13c1-5 5-8 10-8-1 5-5 8-10 8Z" fill="#86CF9A"/><path d="M24 13c-1-5-5-8-10-8 1 5 5 8 10 8Z" fill="#B4E3C0"/></svg>
-      <span>MOMO<b>.ooc</b><i>Archive</i></span>
+      <span>MOMO<b>.Ooc</b><i>Archive</i></span>
     </a>
     <nav aria-label="메뉴">
       <a href="#" data-v="all">ALL</a>
@@ -166,6 +170,17 @@ textarea.fi{min-height:220px;resize:vertical;line-height:1.7;font-size:14px}
   <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>
   <span>RANDOM</span>
 </a>
+
+<button class="cap" id="capBtn" type="button" aria-label="사이트 화면 캡쳐">
+  <svg viewBox="0 0 24 24" fill="none" stroke="#F0508A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+  <span>CAPTURE</span>
+</button>
+<div class="ov" id="shot" hidden><div class="dlg shot" role="dialog" aria-modal="true" aria-labelledby="sH">
+  <div class="dtop"><h2 id="sH" style="margin:0;font:700 14px var(--en);letter-spacing:.14em">CAPTURE</h2><button type="button" class="x" id="sX" aria-label="닫기"><svg viewBox="0 0 24 24" fill="none" stroke="#2E2629" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <p style="font-size:12px;color:var(--mute);margin:8px 0 10px">저장이 안 되면 이미지를 길게 누르거나 오른쪽 클릭해서 저장하세요.</p>
+  <div id="shotImg"></div>
+  <div class="acts" style="margin-top:12px"><a class="btn p" id="shotDl" download="MOMO-ooc.png">PNG 저장</a></div>
+</div></div>
 
 <div class="ov" id="detail" hidden><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dT" id="dBox"></div></div>
 
@@ -386,6 +401,31 @@ $('rcard').addEventListener('click', e => {
   else { toggleBm(it.id); renderRandom(); }
 });
 
+
+/* capture */
+function loadLib(src) { return new Promise((res, rej) => { if (window.html2canvas) return res(); const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); }); }
+$('capBtn').addEventListener('click', async () => {
+  const b = $('capBtn'); b.disabled = true; b.querySelector('span').textContent = '...';
+  try {
+    await loadLib('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');
+    const W = document.documentElement.clientWidth, H = window.innerHeight;
+    const scale = Math.min(window.devicePixelRatio || 1, 2);
+    const canvas = await html2canvas(document.body, {
+      backgroundColor: '#FFF9FB', scale, width: W, height: H, x: window.scrollX, y: window.scrollY, useCORS: true,
+      ignoreElements: el => el.id === 'capBtn' || el.id === 'toast' || el.id === 'shot',
+      onclone: doc => doc.querySelectorAll('.search,.card,.fab,.sortm,.dlg').forEach(el => { el.style.boxShadow = 'none'; })
+    });
+    const url = canvas.toDataURL('image/png');
+    $('shotImg').innerHTML = '';
+    const img = new Image(); img.src = url; img.alt = '사이트 캡쳐 화면'; $('shotImg').appendChild(img);
+    $('shotDl').href = url;
+    $('shot').hidden = false;
+  } catch (e) { toast('캡쳐하지 못했어요'); }
+  b.disabled = false; b.querySelector('span').textContent = 'CAPTURE';
+});
+$('sX').onclick = () => { $('shot').hidden = true; };
+$('shot').addEventListener('click', e => { if (e.target.id === 'shot') $('shot').hidden = true; });
+
 /* routing */
 function route() {
   const h = location.hash.replace('#', '');
@@ -394,6 +434,7 @@ function route() {
   $('listView').hidden = view === 'random';
   $('randomView').hidden = view !== 'random';
   $('fab').hidden = view === 'random';
+  $('capBtn').style.bottom = view === 'random' ? '22px' : '';
   view === 'random' ? renderRandom() : renderList();
 }
 window.addEventListener('hashchange', () => { closeDetail(); route(); window.scrollTo(0, 0); });
