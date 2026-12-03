@@ -251,7 +251,8 @@ function toggleBm(id) { bms.has(id) ? bms.delete(id) : bms.add(id); saveBm(); to
 let likes = {}, sent = new Set();
 try { sent = new Set(JSON.parse(localStorage.getItem('momo-bm-sent') || '[]')); } catch (e) {}
 const likeN = id => Math.max(0, Number(likes[id]) || 0);
-const lcHtml = id => `<span class="lc">${likeN(id) || ''}</span>`;
+const lcHtml = id => isAdmin ? `<span class="lc">${likeN(id) || ''}</span>` : '';
+const lkC = id => isAdmin && likeN(id) ? 'lk ' : '';
 let syncing = false;
 async function syncLikes() {
   if (!be || syncing) return;
@@ -301,7 +302,7 @@ function filtered() {
   let l = items.filter(it => (view !== 'bookmark' || bms.has(it.id)) && inCat(it, cat));
   if (q) { const ws = q.split(/\s+/); l = l.filter(it => { const h = (it.title + ' ' + it.body + ' ' + (it.tags || []).join(' ') + ' ' + it.category).toLowerCase(); return ws.every(w => h.includes(w.replace(/^#/, ''))); }); }
   const s = $('sort').value;
-  l.sort(s === 'pop' ? (a, b) => likeN(b.id) - likeN(a.id) || (mixRank[a.id] ?? 0) - (mixRank[b.id] ?? 0) : s === 'old' ? (a, b) => a.t - b.t : s === 'abc' ? (a, b) => a.title.localeCompare(b.title, 'ko') : (a, b) => b.t - a.t);
+  l.sort(s === 'pop' ? (a, b) => likeN(b.id) - likeN(a.id) || hash(a.id + 'pop') - hash(b.id + 'pop') : s === 'old' ? (a, b) => a.t - b.t : s === 'abc' ? (a, b) => a.title.localeCompare(b.title, 'ko') : (a, b) => b.t - a.t);
   return l;
 }
 
@@ -326,7 +327,7 @@ function renderList() {
     <h3>${esc(it.title)}</h3>
     <div class="tf"><span class="tags">${esc(tagStr(it))}</span>
       <button class="ib" data-a="copy" aria-label="복사">${COPY}</button>
-      <button class="ib ${bms.has(it.id) ? 'on' : ''}" data-a="bm" aria-label="북마크 ${likeN(it.id)}명" aria-pressed="${bms.has(it.id)}">${HEART}${lcHtml(it.id)}</button>
+      <button class="ib ${bms.has(it.id) ? 'on' : ''}" data-a="bm" aria-label="북마크" aria-pressed="${bms.has(it.id)}">${HEART}${lcHtml(it.id)}</button>
     </div></article>`).join('');
 }
 
@@ -344,7 +345,7 @@ function openDetail(id) {
     <h2 id="dT" style="margin:10px 0 6px;font-size:18px;font-weight:600">${esc(it.title)}</h2>
     ${partsHtml(it)}
     <div class="ctags">${esc(tagStr(it))}</div>
-    <div class="acts"><button class="btn r lk ${bms.has(id) ? 'on' : ''}" data-d="bm" aria-label="북마크 ${likeN(id)}명">${HEART}${lcHtml(id)}</button><button class="btn p" data-d="copy">${parts(it.body).length > 1 ? '전체 복사' : '복사하기'}</button></div>
+    <div class="acts"><button class="btn r ${lkC(id)}${bms.has(id) ? 'on' : ''}" data-d="bm" aria-label="북마크">${HEART}${lcHtml(id)}</button><button class="btn p" data-d="copy">${parts(it.body).length > 1 ? '전체 복사' : '복사하기'}</button></div>
     <div class="nav2"><button data-d="prev" ${idx <= 0 ? 'disabled' : ''}>← 이전</button>${isAdmin ? '<span class="own"><button data-d="edit">수정</button><button class="del" data-d="del">삭제</button></span>' : ''}<button data-d="next" ${idx < 0 || idx >= shown.length - 1 ? 'disabled' : ''}>다음 →</button></div>`;
   $('detail').hidden = false;
 }
@@ -404,7 +405,7 @@ function renderRandom() {
   const it = byId(rid);
   if (!it) { $('rcard').innerHTML = '<p class="cnt">뽑을 OOC가 없어요</p>'; $('rcnt').textContent = ''; return; }
   $('rcard').innerHTML = `${chipHtml(it.category)}<h2>${esc(it.title)}</h2>${partsHtml(it)}<div class="ctags">${esc(tagStr(it))}</div>
-    <div class="acts"><button class="btn r lk ${bms.has(it.id) ? 'on' : ''}" data-r2="bm" aria-label="북마크 ${likeN(it.id)}명">${HEART}${lcHtml(it.id)}</button><button class="btn" data-r2="again">${SHUF}다시 뽑기</button><button class="btn p" data-r2="copy">복사하기</button></div>`;
+    <div class="acts"><button class="btn r ${lkC(it.id)}${bms.has(it.id) ? 'on' : ''}" data-r2="bm" aria-label="북마크">${HEART}${lcHtml(it.id)}</button><button class="btn" data-r2="again">${SHUF}다시 뽑기</button><button class="btn p" data-r2="copy">복사하기</button></div>`;
 
 }
 $('rchips').addEventListener('click', e => { const c = e.target.closest('[data-r]'); if (c) { rcat = c.dataset.r; draw(); renderRandom(); } });
@@ -445,6 +446,7 @@ function syncAdmin() {
   $('logoutBtn').hidden = !(isAdmin && be && be.kind === 'firebase');
   $('loginBtn').hidden = !(be && be.kind === 'firebase' && !isAdmin);
   if (openId) openDetail(openId);
+  if (loaded) route();
 }
 
 /* login (firebase) */
