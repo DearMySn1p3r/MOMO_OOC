@@ -75,6 +75,11 @@ main{max-width:1040px;margin:0 auto;padding:26px 24px 96px}
 .ib:hover{background:var(--tint)}
 .ib svg{width:13px;height:13px}
 .on svg path{fill:var(--pink)}
+.ib .lc{font:600 10.5px var(--en);color:var(--soft);margin-left:3px}
+.ib.on .lc{color:var(--deep)}
+.btn.r.lk{width:auto;min-width:40px;padding:0 13px;gap:5px}
+.btn .lc{font:600 11.5px var(--en);color:var(--soft)}
+.btn.on .lc{color:var(--deep)}
 .empty{grid-column:1/-1;text-align:center;color:var(--mute);padding:56px 16px;border:1px dashed var(--line2);border-radius:16px;background:#fff}
 .empty b{display:block;color:var(--deep);font-weight:500;font-size:14px;margin-bottom:4px}
 .fab{position:fixed;right:22px;bottom:22px;display:flex;align-items:center;gap:7px;background:var(--pink);color:#fff;border-radius:99px;padding:0 16px 0 13px;height:42px;font:700 12px var(--en);letter-spacing:.12em;box-shadow:0 10px 22px -10px rgba(240,80,138,.75);z-index:4}
@@ -93,6 +98,11 @@ main{max-width:1040px;margin:0 auto;padding:26px 24px 96px}
 .btn.r{flex:none;width:40px;padding:0}
 .btn svg{width:14px;height:14px}
 .btn.on svg path{fill:var(--pink)}
+.ib .lc{font:600 10.5px var(--en);color:var(--soft);margin-left:3px}
+.ib.on .lc{color:var(--deep)}
+.btn.r.lk{width:auto;min-width:40px;padding:0 13px;gap:5px}
+.btn .lc{font:600 11.5px var(--en);color:var(--soft)}
+.btn.on .lc{color:var(--deep)}
 .cnt{text-align:center;font-size:11.5px;color:var(--soft);margin:14px 0 0}
 .ov{position:fixed;inset:0;background:rgba(46,38,41,.28);display:flex;align-items:center;justify-content:center;padding:16px;z-index:9}
 .dlg{background:#fff;border-radius:22px;width:min(600px,100%);max-height:88vh;overflow:auto;padding:22px;border:1px solid var(--line)}
@@ -145,9 +155,9 @@ textarea.fi{min-height:220px;resize:vertical;line-height:1.7;font-size:14px}
     <div class="meta">
       <span class="lbl" id="lbl">ALL OOC</span>
       <div class="sortw">
-        <button type="button" class="sortb" id="sortBtn" aria-haspopup="listbox" aria-expanded="false" aria-label="정렬 바꾸기"><span id="sortLbl">추천순</span><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#FF7EA8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+        <button type="button" class="sortb" id="sortBtn" aria-haspopup="listbox" aria-expanded="false" aria-label="정렬 바꾸기"><span id="sortLbl">인기순</span><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#FF7EA8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
         <ul class="sortm" id="sortMenu" role="listbox" aria-label="정렬" hidden></ul>
-        <select id="sort" hidden><option value="mix">추천순</option><option value="new">최신순</option><option value="old">오래된순</option><option value="abc">가나다순</option></select>
+        <select id="sort" hidden><option value="pop">인기순</option><option value="new">최신순</option><option value="old">오래된순</option><option value="abc">가나다순</option></select>
       </div>
     </div>
     <div class="grid" id="grid"><div class="empty"><b>불러오는 중…</b>잠시만 기다려 주세요</div></div>
@@ -236,7 +246,27 @@ async function copy(text) {
   catch (e) { const t = document.createElement('textarea'); t.value = text; t.style.position = 'fixed'; t.style.opacity = '0'; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); } catch (_) {} t.remove(); }
   toast('복사했어요');
 }
-function toggleBm(id) { bms.has(id) ? bms.delete(id) : bms.add(id); saveBm(); toast(bms.has(id) ? '북마크했어요 ♡' : '북마크를 뺐어요'); }
+function toggleBm(id) { bms.has(id) ? bms.delete(id) : bms.add(id); saveBm(); toast(bms.has(id) ? '북마크했어요 ♡' : '북마크를 뺐어요'); syncLikes(); }
+/* 북마크 수 (모든 방문자 합계) */
+let likes = {}, sent = new Set();
+try { sent = new Set(JSON.parse(localStorage.getItem('momo-bm-sent') || '[]')); } catch (e) {}
+const likeN = id => Math.max(0, Number(likes[id]) || 0);
+const lcHtml = id => `<span class="lc">${likeN(id) || ''}</span>`;
+let syncing = false;
+async function syncLikes() {
+  if (!be || syncing) return;
+  syncing = true;
+  try {
+    if (be.mine) { await be.mine([...bms]); }
+    else if (be.like) {
+      for (const id of [...bms]) if (!sent.has(id)) { await be.like(id, 1); sent.add(id); }
+      for (const id of [...sent]) if (!bms.has(id)) { await be.like(id, -1); sent.delete(id); }
+      try { localStorage.setItem('momo-bm-sent', JSON.stringify([...sent])); } catch (e) {}
+    }
+  } catch (e) {}
+  syncing = false;
+}
+function onLikes(map) { likes = map; if (loaded) route(); }
 
 function merge() {
   const list = [];
@@ -271,7 +301,7 @@ function filtered() {
   let l = items.filter(it => (view !== 'bookmark' || bms.has(it.id)) && inCat(it, cat));
   if (q) { const ws = q.split(/\s+/); l = l.filter(it => { const h = (it.title + ' ' + it.body + ' ' + (it.tags || []).join(' ') + ' ' + it.category).toLowerCase(); return ws.every(w => h.includes(w.replace(/^#/, ''))); }); }
   const s = $('sort').value;
-  l.sort(s === 'mix' ? (a, b) => (mixRank[a.id] ?? 0) - (mixRank[b.id] ?? 0) : s === 'old' ? (a, b) => a.t - b.t : s === 'abc' ? (a, b) => a.title.localeCompare(b.title, 'ko') : (a, b) => b.t - a.t);
+  l.sort(s === 'pop' ? (a, b) => likeN(b.id) - likeN(a.id) || (mixRank[a.id] ?? 0) - (mixRank[b.id] ?? 0) : s === 'old' ? (a, b) => a.t - b.t : s === 'abc' ? (a, b) => a.title.localeCompare(b.title, 'ko') : (a, b) => b.t - a.t);
   return l;
 }
 
@@ -296,7 +326,7 @@ function renderList() {
     <h3>${esc(it.title)}</h3>
     <div class="tf"><span class="tags">${esc(tagStr(it))}</span>
       <button class="ib" data-a="copy" aria-label="복사">${COPY}</button>
-      <button class="ib ${bms.has(it.id) ? 'on' : ''}" data-a="bm" aria-label="북마크" aria-pressed="${bms.has(it.id)}">${HEART}</button>
+      <button class="ib ${bms.has(it.id) ? 'on' : ''}" data-a="bm" aria-label="북마크 ${likeN(it.id)}명" aria-pressed="${bms.has(it.id)}">${HEART}${lcHtml(it.id)}</button>
     </div></article>`).join('');
 }
 
@@ -314,7 +344,7 @@ function openDetail(id) {
     <h2 id="dT" style="margin:10px 0 6px;font-size:18px;font-weight:600">${esc(it.title)}</h2>
     ${partsHtml(it)}
     <div class="ctags">${esc(tagStr(it))}</div>
-    <div class="acts"><button class="btn r ${bms.has(id) ? 'on' : ''}" data-d="bm" aria-label="북마크">${HEART}</button><button class="btn p" data-d="copy">${parts(it.body).length > 1 ? '전체 복사' : '복사하기'}</button></div>
+    <div class="acts"><button class="btn r lk ${bms.has(id) ? 'on' : ''}" data-d="bm" aria-label="북마크 ${likeN(id)}명">${HEART}${lcHtml(id)}</button><button class="btn p" data-d="copy">${parts(it.body).length > 1 ? '전체 복사' : '복사하기'}</button></div>
     <div class="nav2"><button data-d="prev" ${idx <= 0 ? 'disabled' : ''}>← 이전</button>${isAdmin ? '<span class="own"><button data-d="edit">수정</button><button class="del" data-d="del">삭제</button></span>' : ''}<button data-d="next" ${idx < 0 || idx >= shown.length - 1 ? 'disabled' : ''}>다음 →</button></div>`;
   $('detail').hidden = false;
 }
@@ -347,14 +377,14 @@ $('grid').addEventListener('click', e => {
 $('grid').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('tile')) { e.preventDefault(); openDetail(e.target.dataset.id); } });
 $('chips').addEventListener('click', e => { const c = e.target.closest('[data-c]'); if (c) { cat = c.dataset.c; renderList(); } });
 $('q').addEventListener('input', renderList);
-const SORTS = [['mix','추천순'],['new','최신순'],['old','오래된순'],['abc','가나다순']];
+const SORTS = [['pop','인기순'],['new','최신순'],['old','오래된순'],['abc','가나다순']];
 function setSort(v) {
   $('sort').value = v;
   $('sortLbl').textContent = (SORTS.find(x => x[0] === v) || SORTS[0])[1];
   $('sortMenu').innerHTML = SORTS.map(([k, l]) => `<li><button type="button" role="option" data-s="${k}" aria-selected="${k === v}">${l}<span>✓</span></button></li>`).join('');
 }
 function sortMenu(open) { $('sortMenu').hidden = !open; $('sortBtn').setAttribute('aria-expanded', String(open)); }
-setSort('mix');
+setSort('pop');
 $('sortBtn').addEventListener('click', e => { e.stopPropagation(); sortMenu($('sortMenu').hidden); });
 $('sortMenu').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (!b) return; setSort(b.dataset.s); sortMenu(false); renderList(); $('sortBtn').focus(); });
 document.addEventListener('click', e => { if (!e.target.closest('.sortw')) sortMenu(false); });
@@ -374,7 +404,7 @@ function renderRandom() {
   const it = byId(rid);
   if (!it) { $('rcard').innerHTML = '<p class="cnt">뽑을 OOC가 없어요</p>'; $('rcnt').textContent = ''; return; }
   $('rcard').innerHTML = `${chipHtml(it.category)}<h2>${esc(it.title)}</h2>${partsHtml(it)}<div class="ctags">${esc(tagStr(it))}</div>
-    <div class="acts"><button class="btn r ${bms.has(it.id) ? 'on' : ''}" data-r2="bm" aria-label="북마크">${HEART}</button><button class="btn" data-r2="again">${SHUF}다시 뽑기</button><button class="btn p" data-r2="copy">복사하기</button></div>`;
+    <div class="acts"><button class="btn r lk ${bms.has(it.id) ? 'on' : ''}" data-r2="bm" aria-label="북마크 ${likeN(it.id)}명">${HEART}${lcHtml(it.id)}</button><button class="btn" data-r2="again">${SHUF}다시 뽑기</button><button class="btn p" data-r2="copy">복사하기</button></div>`;
 
 }
 $('rchips').addEventListener('click', e => { const c = e.target.closest('[data-r]'); if (c) { rcat = c.dataset.r; draw(); renderRandom(); } });
@@ -403,7 +433,7 @@ window.addEventListener('hashchange', () => { closeDetail(); route(); window.scr
 $('logo').addEventListener('click', e => {
   e.preventDefault();
   closeDetail(); closeEditor(); $('login').hidden = true;
-  cat = '전체'; $('q').value = ''; setSort('mix'); sortMenu(false);
+  cat = '전체'; $('q').value = ''; setSort('pop'); sortMenu(false);
   if (location.hash) history.pushState(null, '', location.pathname + location.search);
   route(); window.scrollTo({ top: 0, behavior: 'smooth' });
 });
@@ -469,9 +499,11 @@ async function firebaseBackend() {
   const fdb = firebase.firestore(), auth = firebase.auth();
   fdb.collection('posts').onSnapshot(s => onPosts(s.docs.map(d => ({ id: d.id, ...d.data() }))), () => {});
   fdb.collection('edits').onSnapshot(s => { const m = {}; s.docs.forEach(d => m[d.id] = d.data()); onEdits(m); }, () => {});
+  fdb.collection('likes').onSnapshot(s => { const m = {}; s.docs.forEach(d => m[d.id] = Number(d.data().n) || 0); onLikes(m); }, () => {});
   auth.onAuthStateChanged(u => { isAdmin = !!u; syncAdmin(); });
   return {
     kind: 'firebase',
+    like: (id, d) => fdb.collection('likes').doc(id).set({ n: firebase.firestore.FieldValue.increment(d) }, { merge: true }),
     login: (email, pw) => auth.signInWithEmailAndPassword(email, pw),
     logout: () => auth.signOut(),
     save: (it, data) => it && it.base ? fdb.collection('edits').doc(it.id).set(data) : it ? fdb.collection('posts').doc(it.id).update(data) : fdb.collection('posts').add({ ...data, createdAt: Date.now() }),
@@ -487,8 +519,11 @@ async function claudeBackend() {
   isAdmin = (await user?.isOwner()) ?? false;
   db.collection('posts').onSnapshot(s => onPosts(s.docs.map(d => ({ id: d.id, ...(d.data() || {}) }))), () => {});
   db.collection('edits').onSnapshot(s => { const m = {}; s.docs.forEach(d => m[d.id] = d.data() || {}); onEdits(m); }, () => {});
+  const uid = await user?.id();
+  db.collection('likes').onSnapshot(s => { const m = {}; s.docs.forEach(d => (d.data()?.ids || []).forEach(x => { if (typeof x === 'string') m[x] = (m[x] || 0) + 1; })); onLikes(m); }, () => {});
   return {
     kind: 'claude',
+    mine: uid ? ids => db.doc('likes/' + uid).set({ ids: ids.slice(0, 2000) }) : null,
     save: (it, data) => it && it.base ? db.doc('edits/' + it.id).set(data) : it ? db.doc('posts/' + it.id).update(data) : db.collection('posts').add({ ...data, createdAt: Date.now() }),
     remove: it => it.base ? db.doc('edits/' + it.id).set({ deleted: true }) : db.doc('posts/' + it.id).delete()
   };
@@ -505,7 +540,7 @@ const embedded = document.getElementById('oocData');
 (async () => {
   try { be = FIREBASE_CONFIG.apiKey ? await firebaseBackend() : await claudeBackend(); }
   catch (e) { be = null; }
-  syncAdmin();
+  syncAdmin(); syncLikes();
 })();
 }
 </script>
