@@ -39,7 +39,7 @@ nav a{color:var(--mute);display:flex;flex-direction:column;align-items:center;ga
 nav a::after{content:'';width:4px;height:4px;border-radius:50%}
 nav a[aria-current=page]{color:var(--deep)}
 nav a[aria-current=page]::after{background:var(--pink)}
-.adm{font:600 11.5px var(--en);letter-spacing:.12em;border:1px solid var(--line2);border-radius:99px;padding:6px 14px;background:#fff;color:var(--deep);white-space:nowrap}
+.adm{font:600 11.5px var(--en);letter-spacing:.12em;text-indent:.12em;border:1px solid var(--line2);border-radius:99px;padding:6px 14px;background:#fff;color:var(--deep);white-space:nowrap}
 .hdr-r{min-width:60px;display:flex;justify-content:flex-end;gap:5px}
 .adm.ghost{color:var(--mute)}
 .pend{font-size:11.5px;color:var(--deep);text-align:center;margin:-6px 0 14px}
@@ -123,7 +123,7 @@ textarea.fi{min-height:220px;resize:vertical;line-height:1.7;font-size:14px}
 .toast{position:fixed;left:50%;bottom:76px;translate:-50% 10px;opacity:0;background:var(--ink);color:#fff;padding:8px 16px;border-radius:99px;font-size:12.5px;transition:.2s;pointer-events:none;z-index:10}
 .toast.show{opacity:1;translate:-50% 0}
 .foot{text-align:center;font:600 10.5px var(--en);letter-spacing:.14em;color:#C9BFC3;margin-top:40px}
-@media(max-width:600px){.logo i{display:none}.adm{padding:5px 9px;font-size:10.5px;letter-spacing:.06em}.hd{padding:0 14px;gap:10px}nav{gap:16px;font-size:11px}main{padding:20px 14px 90px}.row{grid-template-columns:minmax(0,1fr)}.grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr))}.hdr-r{min-width:0}}
+@media(max-width:600px){.logo i{display:none}.adm{padding:5px 9px;font-size:10.5px;letter-spacing:.06em;text-indent:.06em}.hd{padding:0 14px;gap:10px}nav{gap:16px;font-size:11px}main{padding:20px 14px 90px}.row{grid-template-columns:minmax(0,1fr)}.grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr))}.hdr-r{min-width:0}}
 @media(prefers-reduced-motion:reduce){.tile,.toast{transition:none}}
 
 @media(max-width:860px){.hd{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"l r" "n n";height:auto;padding:8px 14px 2px;row-gap:0}.hd>.logo{grid-area:l;min-height:36px}.hd>.hdr-r{grid-area:r}.hd>nav{grid-area:n;justify-self:center;padding-bottom:4px}html{scroll-padding-top:96px}}
@@ -251,11 +251,12 @@ function toggleBm(id) { bms.has(id) ? bms.delete(id) : bms.add(id); saveBm(); to
 let likes = {}, sent = new Set();
 try { sent = new Set(JSON.parse(localStorage.getItem('momo-bm-sent') || '[]')); } catch (e) {}
 const likeN = id => Math.max(0, Number(likes[id]) || 0);
-const lcHtml = id => isAdmin ? `<span class="lc">${likeN(id) || ''}</span>` : '';
+const lcHtml = id => isAdmin && likeN(id) ? `<span class="lc">${likeN(id)}</span>` : '';
 const lkC = id => isAdmin && likeN(id) ? 'lk ' : '';
-let syncing = false;
+let syncing = false, again = false;
 async function syncLikes() {
-  if (!be || syncing) return;
+  if (!be) return;
+  if (syncing) { again = true; return; }
   syncing = true;
   try {
     if (be.mine) { await be.mine([...bms]); }
@@ -266,6 +267,7 @@ async function syncLikes() {
     }
   } catch (e) {}
   syncing = false;
+  if (again) { again = false; syncLikes(); }
 }
 function onLikes(map) { likes = map; if (loaded) route(); }
 
