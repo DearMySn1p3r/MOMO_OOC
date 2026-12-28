@@ -89,6 +89,8 @@ main{max-width:1040px;margin:0 auto;padding:26px 24px 96px}
 .card{background:#fff;border:1px solid var(--line);border-radius:20px;padding:22px 22px 18px;box-shadow:0 18px 40px -30px rgba(240,80,138,.5)}
 .card h2{margin:10px 0 12px;font-size:18px;font-weight:600;letter-spacing:-.01em}
 .part{background:var(--tint);border-radius:14px;padding:14px 16px;font-size:13.5px;line-height:1.8;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere;margin:0 0 8px}
+.chips[hidden]{display:none}
+.ph,.dtop,.acts,.nav2{-webkit-user-select:none;user-select:none}
 .ph{display:flex;justify-content:space-between;align-items:center;font:600 10.5px var(--en);letter-spacing:.14em;color:var(--pink);margin:12px 0 6px}
 .ph button{border:0;background:none;font:500 11.5px 'Paperlogy';color:var(--mute);letter-spacing:0;padding:4px 6px}
 .ctags{font-size:11.5px;color:var(--soft);margin:4px 0 16px}
@@ -150,6 +152,7 @@ html[lang=en] .part{word-break:normal}
     </a>
     <nav aria-label="메뉴" data-i-aria="menu">
       <a href="#" data-v="all">ALL</a>
+      <a href="#maker" data-v="maker">MAKER</a>
       <a href="#bookmark" data-v="bookmark">BOOKMARK</a>
       <a href="#random" data-v="random">RANDOM</a>
     </nav>
@@ -375,6 +378,21 @@ async function copy(text) {
   catch (e) { const t = document.createElement('textarea'); t.value = text; t.style.position = 'fixed'; t.style.opacity = '0'; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); } catch (_) {} t.remove(); }
   toast(T('copied'));
 }
+/* 드래그해서 복사해도 OOC만: 제목·태그·PART 표시·버튼 글자는 빼고 복사 */
+document.addEventListener('copy', e => {
+  const ae = document.activeElement; if (ae && /^(INPUT|TEXTAREA)$/.test(ae.tagName)) return;
+  const sel = getSelection(); if (!sel.rangeCount || sel.isCollapsed || !e.clipboardData) return;
+  const root = !$('detail').hidden ? $('dBox') : $('rcard'), r = sel.getRangeAt(0), out = [];
+  root.querySelectorAll('.part').forEach(el => {
+    if (!r.intersectsNode(el)) return;
+    const x = document.createRange(); x.selectNodeContents(el);
+    if (r.compareBoundaryPoints(Range.START_TO_START, x) > 0) x.setStart(r.startContainer, r.startOffset);
+    if (r.compareBoundaryPoints(Range.END_TO_END, x) < 0) x.setEnd(r.endContainer, r.endOffset);
+    const t = x.toString().trim(); if (t) out.push(t);
+  });
+  if (!out.length) return;
+  e.preventDefault(); e.clipboardData.setData('text/plain', out.join('\n\n'));
+});
 function toggleBm(id) { bms.has(id) ? bms.delete(id) : bms.add(id); saveBm(); toast(T(bms.has(id) ? 'bmOn' : 'bmOff')); syncLikes(); }
 /* 북마크 수 (모든 방문자 합계) */
 let likes = {}, sent = new Set();
@@ -428,9 +446,13 @@ function mixOrder() {
   out.forEach((it, i) => mixRank[it.id] = i);
 }
 
+/* 메이커는 MAKER 메뉴에서만: ALL·RANDOM에서는 빼기 (북마크에는 함께 표시) */
+const isMk = it => it.category === '메이커';
+const scope = () => items.filter(it => view === 'bookmark' ? bms.has(it.id) : view === 'maker' ? isMk(it) : !isMk(it));
+
 function filtered() {
   const q = $('q').value.trim().toLowerCase();
-  let l = items.filter(it => (view !== 'bookmark' || bms.has(it.id)) && inCat(it, cat));
+  let l = scope().filter(it => inCat(it, cat));
   if (q) { const ws = q.split(/\s+/); l = l.filter(it => { const h = (it.title + ' ' + it.body + ' ' + (it.tags || []).join(' ') + ' ' + it.category + (lang === 'ko' ? '' : ' ' + titleOf(it) + ' ' + bodyOf(it) + ' ' + tagStr(it) + ' ' + catL(it.category))).toLowerCase(); return ws.every(w => h.includes(w.replace(/^#/, ''))); }); }
   const s = $('sort').value;
   l.sort(s === 'pop' ? (a, b) => likeN(b.id) - likeN(a.id) || hash(a.id + 'pop') - hash(b.id + 'pop') : s === 'old' ? (a, b) => a.t - b.t : s === 'abc' ? (a, b) => titleOf(a).localeCompare(titleOf(b), lang) : (a, b) => b.t - a.t);
@@ -438,16 +460,20 @@ function filtered() {
 }
 
 function renderChips(el, current, attr) {
-  const present = new Set(items.map(it => it.category));
-  const cs = ['전체', ...CATS.filter(c => present.has(c) || (c === 'HTML' && items.some(it => inCat(it, 'HTML')))), ...[...present].filter(c => !CATS.includes(c))];
-  el.innerHTML = cs.map(c => `<button class="chip" ${attr}="${esc(c)}" aria-pressed="${c === current}">${c === '전체' ? 'ALL' : '#' + esc(catL(c))}<small>${items.filter(it => inCat(it, c)).length}</small></button>`).join('');
+  const sc = scope(), present = new Set(sc.map(it => it.category));
+  if (view === 'maker') present.delete('메이커');
+  const cs = ['전체', ...CATS.filter(c => present.has(c) || (c === 'HTML' && sc.some(it => inCat(it, 'HTML')))), ...[...present].filter(c => !CATS.includes(c))];
+  el.hidden = view === 'maker' && cs.length < 2;
+  el.innerHTML = cs.map(c => `<button class="chip" ${attr}="${esc(c)}" aria-pressed="${c === current}">${c === '전체' ? 'ALL' : '#' + esc(catL(c))}<small>${sc.filter(it => inCat(it, c)).length}</small></button>`).join('');
 }
 
 function renderList() {
+  if (loaded && cat !== '전체' && !scope().some(it => inCat(it, cat))) cat = '전체';
+  if (view === 'maker' && cat === '메이커') cat = '전체';
   renderChips($('chips'), cat, 'data-c');
   if (!loaded) return;
   shown = filtered();
-  $('lbl').innerHTML = `${view === 'bookmark' ? 'BOOKMARK' : 'ALL OOC'} <span>${shown.length}</span>`;
+  $('lbl').innerHTML = `${view === 'bookmark' ? 'BOOKMARK' : view === 'maker' ? 'MAKER' : 'ALL OOC'} <span>${shown.length}</span>`;
   if (!shown.length) {
     const q = $('q').value.trim();
     $('grid').innerHTML = `<div class="empty">${view === 'bookmark' && !bms.size ? `<b>${T('noBm')}</b>${T('noBm2')}` : q ? `<b>${T('noRes')}</b>${T('noRes2')}` : `<b>${T('none')}</b>${T('none2')}`}</div>`;
@@ -524,7 +550,7 @@ document.addEventListener('click', e => { if (!e.target.closest('.sortw')) sortM
 
 /* random */
 function draw() {
-  const pool = items.filter(it => inCat(it, rcat));
+  const pool = items.filter(it => !isMk(it) && inCat(it, rcat));
   if (!pool.length) { rid = null; return; }
   let p = pool[Math.floor(Math.random() * pool.length)];
   if (pool.length > 1 && p.id === rid) p = pool[(pool.indexOf(p) + 1) % pool.length];
@@ -533,7 +559,7 @@ function draw() {
 function renderRandom() {
   renderChips($('rchips'), rcat, 'data-r');
   if (!loaded) { $('rcard').innerHTML = `<p class="cnt">${T('loading')}</p>`; return; }
-  if (!rid || !byId(rid)) draw();
+  if (!rid || !byId(rid) || isMk(byId(rid))) draw();
   const it = byId(rid);
   if (!it) { $('rcard').innerHTML = `<p class="cnt">${T('noDraw')}</p>`; $('rcnt').textContent = ''; return; }
   $('rcard').innerHTML = `${chipHtml(it.category)}<h2>${esc(titleOf(it))}</h2>${partsHtml(it)}<div class="ctags">${esc(tagStr(it))}</div>
@@ -555,7 +581,7 @@ $('rcard').addEventListener('click', e => {
 /* routing */
 function route() {
   const h = location.hash.replace('#', '');
-  view = h === 'bookmark' ? 'bookmark' : h === 'random' ? 'random' : 'all';
+  view = h === 'bookmark' ? 'bookmark' : h === 'random' ? 'random' : h === 'maker' ? 'maker' : 'all';
   document.querySelectorAll('nav a').forEach(a => { if (a.dataset.v === view) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   $('listView').hidden = view === 'random';
   $('randomView').hidden = view !== 'random';
@@ -613,7 +639,7 @@ function openEditor(it) {
   editing = it || null;
   $('eH').textContent = T(it ? 'eEdit' : 'eNew');
   $('eSave').textContent = T(it ? 'save' : 'post');
-  $('eT').value = it ? it.title : ''; $('eC').value = it && (CATS.includes(it.category) || it.category === '기타') ? it.category : '일상';
+  $('eT').value = it ? it.title : ''; $('eC').value = it && (CATS.includes(it.category) || it.category === '기타') ? it.category : !it && view === 'maker' ? '메이커' : '일상';
   $('eG').value = it ? (it.tags || []).join(', ') : ''; $('eB').value = it ? it.body : ''; $('eErr').textContent = '';
   for (const l of ['ja', 'en']) { const t = it ? trOf(it, l) : { title: '', body: '' }; $('eT' + l).value = t.title; $('eB' + l).value = t.body; }
   trWas = trIn(); staleOk = false; $('eTr').open = false;
